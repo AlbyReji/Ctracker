@@ -14,7 +14,10 @@ import {
   PythonBasicStatus,
 } from '../types';
 import { PYTHON_BASIC_CATEGORIES } from '../data/pythonBasicsData';
-import { pythonBasicStatusSelectStyles } from './StatusBadges';
+import {
+  pythonBasicStatusSelectStyles,
+  drillCardTintStyles,
+} from './StatusBadges';
 
 interface PythonBasicsViewProps {
   questions: PythonBasicQuestion[];
@@ -32,6 +35,7 @@ export function PythonBasicsView({
   const [statusFilter, setStatusFilter] = useState<PythonBasicStatus | 'all'>(
     'all'
   );
+  const [visibleCount, setVisibleCount] = useState(25);
   const [revealedIds, setRevealedIds] = useState<Record<number, boolean>>({});
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
@@ -169,13 +173,15 @@ export function PythonBasicsView({
 
       {/* Question Cards */}
       <div className="space-y-3">
-        {filtered.map((q) => {
+        {filtered.slice(0, visibleCount).map((q) => {
           const isRevealed = Boolean(revealedIds[q.id]);
           const isMastered = q.status === 'Mastered';
           return (
             <div
               key={q.id}
-              className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-4 space-y-3"
+              className={`rounded-xl border p-4 space-y-3 transition-colors ${
+                drillCardTintStyles[q.status]
+              }`}
             >
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5">
@@ -307,6 +313,25 @@ export function PythonBasicsView({
           );
         })}
       </div>
+
+      {filtered.length > visibleCount && (
+        <div className="flex items-center justify-center gap-2 pt-2">
+          <button
+            type="button"
+            onClick={() => setVisibleCount((c) => c + 25)}
+            className="px-4 py-2 rounded-lg text-xs font-medium border border-zinc-800 bg-zinc-900 text-zinc-200 hover:bg-zinc-800 cursor-pointer"
+          >
+            Load 25 more ({filtered.length - visibleCount} remaining)
+          </button>
+          <button
+            type="button"
+            onClick={() => setVisibleCount(filtered.length)}
+            className="px-3 py-2 rounded-lg text-xs font-medium text-indigo-300 hover:text-indigo-200 cursor-pointer"
+          >
+            Show All
+          </button>
+        </div>
+      )}
 
       {filtered.length === 0 && (
         <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-8 text-center text-sm text-zinc-400">

@@ -2,7 +2,11 @@ import { useState, useMemo } from 'react';
 import { Search, ChevronDown, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { BackendTopic, BackendPriority, BackendStatus } from '../types';
 import { BACKEND_MODULES } from '../data/backendChecklistData';
-import { PriorityBadge, backendStatusSelectStyles } from './StatusBadges';
+import {
+  PriorityBadge,
+  backendStatusSelectStyles,
+  backendRowTintStyles,
+} from './StatusBadges';
 
 interface BackendChecklistViewProps {
   topics: BackendTopic[];
@@ -180,7 +184,9 @@ export function BackendChecklistView({
                   {visibleModTopics.map((topic) => (
                     <div
                       key={topic.id}
-                      className="p-4 hover:bg-zinc-900/90 transition-colors grid grid-cols-1 xl:grid-cols-12 gap-3 items-start"
+                      className={`p-4 transition-colors grid grid-cols-1 xl:grid-cols-12 gap-3 items-start ${
+                        backendRowTintStyles[topic.status]
+                      }`}
                     >
                       {/* Subtopic & Interview Focus */}
                       <div className="xl:col-span-6 flex items-start gap-2.5">

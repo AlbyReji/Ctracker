@@ -1,4 +1,9 @@
 import { PythonBasicQuestion, PythonBasicCategory } from '../types';
+import { extraListsArraysQuestions } from './pythonBasics/listsArrays';
+import { extraLoopsLogicQuestions } from './pythonBasics/loopsLogic';
+import { extraStringsQuestions } from './pythonBasics/strings';
+import { extraDictsSetsQuestions } from './pythonBasics/dictsSets';
+import { extraFunctionsGotchasQuestions } from './pythonBasics/functionsGotchas';
 
 export const PYTHON_BASIC_CATEGORIES: PythonBasicCategory[] = [
   'Lists & Arrays',
@@ -8,7 +13,7 @@ export const PYTHON_BASIC_CATEGORIES: PythonBasicCategory[] = [
   'Functions & Gotchas',
 ];
 
-export const initialPythonBasicsData: PythonBasicQuestion[] = [
+export const corePythonBasicsData: PythonBasicQuestion[] = [
   // Lists & Arrays (8)
   {
     id: 1,
@@ -573,4 +578,13 @@ if result is None:
     status: 'Not Started',
     notes: '',
   },
+];
+
+export const initialPythonBasicsData: PythonBasicQuestion[] = [
+  ...corePythonBasicsData,
+  ...extraListsArraysQuestions,
+  ...extraLoopsLogicQuestions,
+  ...extraStringsQuestions,
+  ...extraDictsSetsQuestions,
+  ...extraFunctionsGotchasQuestions,
 ];

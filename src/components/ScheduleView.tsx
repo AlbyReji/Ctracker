@@ -4,27 +4,39 @@ import {
   ChevronRight,
   Search,
   CheckCircle2,
+  BookOpen,
+  Code2,
+  Cpu,
+  FolderGit2,
+  ClipboardCheck,
 } from 'lucide-react';
 import { StudyDay, DayStatus } from '../types';
-import { dayStatusSelectStyles } from './StatusBadges';
+import { dayStatusSelectStyles, dayRowTintStyles } from './StatusBadges';
 import { formatShortDate } from '../hooks/useTrackerState';
+import { TOPIC_BY_ID } from '../data/curriculum';
+import { CODING_PROBLEM_BY_ID } from '../data/codingProblems';
 
 interface ScheduleViewProps {
   startDate: string;
   days: StudyDay[];
   onUpdateDay: (dayNum: number, patch: Partial<StudyDay>) => void;
   onJumpToDayOnDashboard: (dayNum: number) => void;
+  onOpenTopic?: (topicId: string) => void;
+  onOpenProblem?: (problemId: string) => void;
+  onOpenDsa?: () => void;
+  onOpenProject?: () => void;
+  onOpenAssessment?: (assessmentId: string) => void;
 }
 
 const WEEK_THEMES: Record<number, string> = {
-  1: 'Python Toolkit, Arrays & Hashing, Two Pointers, Sliding Window',
-  2: 'Stacks, Binary Search, Linked Lists, Design Patterns & Git',
-  3: 'Binary Trees, BSTs, Tries, HLD Foundations & Django/ORM',
-  4: 'Heaps, Backtracking, Async Queues, DRF & Channels',
-  5: 'Graphs (DFS/BFS, Topo Sort, Union-Find, Dijkstra), HLD & FastAPI/SQLAlchemy',
-  6: '1D Dynamic Programming, Greedy, Celery/Redis & SQL Tuning',
-  7: '2D Dynamic Programming, Intervals, Mocks & Production Deployment',
-  8: 'Consolidation, Revision Sprints & Full Dress Rehearsals',
+  1: 'Python Toolkit, Arrays & Hashing, Two Pointers, Sliding Window, Machine Coding 1',
+  2: 'Stacks, Binary Search, Linked Lists, Design Patterns, Git & Machine Coding 2',
+  3: 'Trees, Heaps / Priority Queues, SQL First → Django ORM & Machine Coding 3',
+  4: 'Graphs, Intervals, 6 STAR Stories, DRF/Channels & Machine Coding 4',
+  5: '1D Dynamic Programming, Backtracking/Tries, FastAPI, SQLAlchemy & HLD 3–7',
+  6: 'Greedy, Weak-Spot Sprints, Celery/Redis, SQL Tuning & HLD 8–11',
+  7: 'Interview Mode: Full Mocks, Async Concurrency, Docker/NGINX/Cloud & Optional 2D DP',
+  8: 'Consolidation, Revision Sprints, Full Mock 2 & Dress Rehearsal',
 };
 
 export function ScheduleView({
@@ -32,6 +44,11 @@ export function ScheduleView({
   days,
   onUpdateDay,
   onJumpToDayOnDashboard,
+  onOpenTopic,
+  onOpenProblem,
+  onOpenDsa,
+  onOpenProject,
+  onOpenAssessment,
 }: ScheduleViewProps) {
   const [search, setSearch] = useState('');
   const [weekFilter, setWeekFilter] = useState<number | 'all'>('all');
@@ -219,7 +236,9 @@ export function ScheduleView({
                   {visibleWeekDays.map((day) => (
                     <div
                       key={day.day}
-                      className="p-4 hover:bg-zinc-900/90 transition-colors grid grid-cols-1 xl:grid-cols-12 gap-4 items-start"
+                      className={`p-4 transition-colors grid grid-cols-1 xl:grid-cols-12 gap-4 items-start ${
+                        dayRowTintStyles[day.status]
+                      }`}
                     >
                       {/* Day + Phase */}
                       <div className="xl:col-span-2 flex xl:flex-col items-center xl:items-start justify-between gap-2">
@@ -298,6 +317,68 @@ export function ScheduleView({
                             {day.block3Topic}
                           </p>
                         </div>
+
+                        {(day.linkedTopicIds?.length ||
+                          day.linkedPracticeIds?.length ||
+                          day.linkedDsaIds?.length ||
+                          day.linkedProjectId ||
+                          day.linkedAssessmentId) && (
+                          <div className="md:col-span-3 flex flex-wrap items-center gap-1.5 pt-1">
+                            {day.linkedTopicIds?.map((tid) => {
+                              const t = TOPIC_BY_ID[tid];
+                              return t && onOpenTopic ? (
+                                <button
+                                  key={tid}
+                                  type="button"
+                                  onClick={() => onOpenTopic(tid)}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-500/15 border border-indigo-500/30 text-[10px] text-indigo-300 hover:bg-indigo-500/25 cursor-pointer"
+                                >
+                                  <BookOpen className="w-2.5 h-2.5" /> {t.title}
+                                </button>
+                              ) : null;
+                            })}
+                            {day.linkedPracticeIds?.map((pid) => {
+                              const p = CODING_PROBLEM_BY_ID[pid];
+                              return p && onOpenProblem ? (
+                                <button
+                                  key={pid}
+                                  type="button"
+                                  onClick={() => onOpenProblem(pid)}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-[10px] text-emerald-300 hover:bg-emerald-500/25 cursor-pointer"
+                                >
+                                  <Code2 className="w-2.5 h-2.5" /> #{p.number} {p.title}
+                                </button>
+                              ) : null;
+                            })}
+                            {day.linkedDsaIds?.length && onOpenDsa ? (
+                              <button
+                                type="button"
+                                onClick={onOpenDsa}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-[10px] text-sky-300 hover:bg-sky-500/25 cursor-pointer"
+                              >
+                                <Cpu className="w-2.5 h-2.5" /> DSA ({day.linkedDsaIds.length})
+                              </button>
+                            ) : null}
+                            {day.linkedProjectId && onOpenProject ? (
+                              <button
+                                type="button"
+                                onClick={onOpenProject}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[10px] text-amber-300 hover:bg-amber-500/25 cursor-pointer"
+                              >
+                                <FolderGit2 className="w-2.5 h-2.5" /> Project
+                              </button>
+                            ) : null}
+                            {day.linkedAssessmentId && onOpenAssessment ? (
+                              <button
+                                type="button"
+                                onClick={() => onOpenAssessment(day.linkedAssessmentId!)}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-[10px] text-rose-300 hover:bg-rose-500/25 cursor-pointer"
+                              >
+                                <ClipboardCheck className="w-2.5 h-2.5" /> Assessment
+                              </button>
+                            ) : null}
+                          </div>
+                        )}
                       </div>
 
                       {/* Status & Notes */}
