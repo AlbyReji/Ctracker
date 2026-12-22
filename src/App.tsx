@@ -73,7 +73,7 @@ const EXTRA_NAV_ITEMS: {
     id: 'python-basics',
     label: 'Python Basics & Drills',
     icon: FileCode2,
-    subtitle: '32 fundamental Python coding questions (lists, loops, strings, dicts, gotchas)',
+    subtitle: '250 Python coding questions (50 per category: lists, loops, strings, dicts, gotchas)',
   },
   {
     id: 'sql',

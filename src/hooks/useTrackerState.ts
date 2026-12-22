@@ -116,6 +116,17 @@ function mergeDesignItems(saved?: SystemDesignItem[]): SystemDesignItem[] {
   });
 }
 
+function mergePythonBasics(
+  saved?: PythonBasicQuestion[]
+): PythonBasicQuestion[] {
+  if (!Array.isArray(saved)) return initialPythonBasicsData;
+  const byId = new Map(saved.map((q) => [q.id, q]));
+  return initialPythonBasicsData.map((seed) => {
+    const existing = byId.get(seed.id);
+    return existing ? { ...seed, ...existing } : seed;
+  });
+}
+
 const getInitialState = (): TrackerState => ({
   version: 5,
   startDate: todayKey(),
@@ -159,9 +170,7 @@ function loadState(): TrackerState {
       ddiaChapters: Array.isArray(parsed.ddiaChapters)
         ? parsed.ddiaChapters
         : initialDdiaChapters,
-      pythonBasics: Array.isArray(parsed.pythonBasics)
-        ? parsed.pythonBasics
-        : initialPythonBasicsData,
+      pythonBasics: mergePythonBasics(parsed.pythonBasics),
       sqlQuestions: Array.isArray(parsed.sqlQuestions)
         ? parsed.sqlQuestions
         : initialSqlData,
@@ -386,9 +395,7 @@ export function useTrackerState() {
           ddiaChapters: Array.isArray(parsed.ddiaChapters)
             ? parsed.ddiaChapters
             : initialDdiaChapters,
-          pythonBasics: Array.isArray(parsed.pythonBasics)
-            ? parsed.pythonBasics
-            : initialPythonBasicsData,
+          pythonBasics: mergePythonBasics(parsed.pythonBasics),
           sqlQuestions: Array.isArray(parsed.sqlQuestions)
             ? parsed.sqlQuestions
             : initialSqlData,
