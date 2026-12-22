@@ -12,7 +12,11 @@ import {
   LeetCodeDifficulty,
   LeetCodeStatus,
 } from '../types';
-import { DifficultyBadge, lcStatusSelectStyles } from './StatusBadges';
+import {
+  DifficultyBadge,
+  lcStatusSelectStyles,
+  lcRowTintStyles,
+} from './StatusBadges';
 import { daysSinceIso } from '../hooks/useTrackerState';
 
 interface LeetCodeViewProps {
@@ -328,7 +332,7 @@ export function LeetCodeView({
                 return (
                   <tr
                     key={prob.id}
-                    className="hover:bg-zinc-900/90 transition-colors"
+                    className={`transition-colors ${lcRowTintStyles[prob.status]}`}
                   >
                     <td className="py-2.5 px-3 font-mono text-zinc-500">
                       {prob.id}

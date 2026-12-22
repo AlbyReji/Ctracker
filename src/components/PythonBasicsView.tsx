@@ -14,7 +14,10 @@ import {
   PythonBasicStatus,
 } from '../types';
 import { PYTHON_BASIC_CATEGORIES } from '../data/pythonBasicsData';
-import { pythonBasicStatusSelectStyles } from './StatusBadges';
+import {
+  pythonBasicStatusSelectStyles,
+  drillCardTintStyles,
+} from './StatusBadges';
 
 interface PythonBasicsViewProps {
   questions: PythonBasicQuestion[];
@@ -176,7 +179,9 @@ export function PythonBasicsView({
           return (
             <div
               key={q.id}
-              className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-4 space-y-3"
+              className={`rounded-xl border p-4 space-y-3 transition-colors ${
+                drillCardTintStyles[q.status]
+              }`}
             >
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5">

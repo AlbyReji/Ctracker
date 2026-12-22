@@ -6,7 +6,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { StudyDay, DayStatus } from '../types';
-import { dayStatusSelectStyles } from './StatusBadges';
+import { dayStatusSelectStyles, dayRowTintStyles } from './StatusBadges';
 import { formatShortDate } from '../hooks/useTrackerState';
 
 interface ScheduleViewProps {
@@ -17,14 +17,14 @@ interface ScheduleViewProps {
 }
 
 const WEEK_THEMES: Record<number, string> = {
-  1: 'Python Toolkit, Arrays & Hashing, Two Pointers, Sliding Window',
-  2: 'Stacks, Binary Search, Linked Lists, Design Patterns & Git',
-  3: 'Binary Trees, BSTs, Tries, HLD Foundations & Django/ORM',
-  4: 'Heaps, Backtracking, Async Queues, DRF & Channels',
-  5: 'Graphs (DFS/BFS, Topo Sort, Union-Find, Dijkstra), HLD & FastAPI/SQLAlchemy',
-  6: '1D Dynamic Programming, Greedy, Celery/Redis & SQL Tuning',
-  7: '2D Dynamic Programming, Intervals, Mocks & Production Deployment',
-  8: 'Consolidation, Revision Sprints & Full Dress Rehearsals',
+  1: 'Python Toolkit, Arrays & Hashing, Two Pointers, Sliding Window, Machine Coding 1',
+  2: 'Stacks, Binary Search, Linked Lists, Design Patterns, Git & Machine Coding 2',
+  3: 'Trees, Heaps / Priority Queues, SQL First → Django ORM & Machine Coding 3',
+  4: 'Graphs, Intervals, 6 STAR Stories, DRF/Channels & Machine Coding 4',
+  5: '1D Dynamic Programming, Backtracking/Tries, FastAPI, SQLAlchemy & HLD 3–7',
+  6: 'Greedy, Weak-Spot Sprints, Celery/Redis, SQL Tuning & HLD 8–11',
+  7: 'Interview Mode: Full Mocks, Async Concurrency, Docker/NGINX/Cloud & Optional 2D DP',
+  8: 'Consolidation, Revision Sprints, Full Mock 2 & Dress Rehearsal',
 };
 
 export function ScheduleView({
@@ -219,7 +219,9 @@ export function ScheduleView({
                   {visibleWeekDays.map((day) => (
                     <div
                       key={day.day}
-                      className="p-4 hover:bg-zinc-900/90 transition-colors grid grid-cols-1 xl:grid-cols-12 gap-4 items-start"
+                      className={`p-4 transition-colors grid grid-cols-1 xl:grid-cols-12 gap-4 items-start ${
+                        dayRowTintStyles[day.status]
+                      }`}
                     >
                       {/* Day + Phase */}
                       <div className="xl:col-span-2 flex xl:flex-col items-center xl:items-start justify-between gap-2">
