@@ -54,12 +54,15 @@ html.light .bg-zinc-950,
 html.light .bg-zinc-950\/90,
 html.light .bg-zinc-950\/80,
 html.light .bg-zinc-950\/70,
-html.light .bg-zinc-950\/60 {
+html.light .bg-zinc-950\/60,
+html.light .bg-zinc-950\/50,
+html.light .bg-zinc-950\/40 {
   background-color: #f8fafc !important;
 }
 
 html.light .bg-zinc-900,
 html.light .bg-zinc-900\/90,
+html.light .bg-zinc-900\/80,
 html.light .bg-zinc-900\/70,
 html.light .bg-zinc-900\/60,
 html.light .bg-zinc-900\/50,
@@ -130,16 +133,19 @@ html.light .text-zinc-600 {
 }
 
 /* High-contrast accents for light backgrounds */
+html.light .text-indigo-200,
 html.light .text-indigo-300,
 html.light .text-indigo-400 {
   color: #4f46e5 !important;
 }
 
+html.light .text-emerald-200,
 html.light .text-emerald-300,
 html.light .text-emerald-400 {
   color: #059669 !important;
 }
 
+html.light .text-amber-200,
 html.light .text-amber-300,
 html.light .text-amber-400 {
   color: #d97706 !important;

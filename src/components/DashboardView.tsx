@@ -21,10 +21,13 @@ import {
   BackendTopic,
   DayStatus,
   MockLog,
+  LearningPlatformState,
+  ViewTab,
 } from '../types';
 import { InterviewTimer } from './InterviewTimer';
 import { DifficultyBadge, dayStatusSelectStyles } from './StatusBadges';
 import { daysSinceIso, formatShortDate } from '../hooks/useTrackerState';
+import { PythonDashboardOverview } from './PythonDashboardOverview';
 
 interface DashboardViewProps {
   startDate: string;
@@ -41,6 +44,11 @@ interface DashboardViewProps {
     patch: Partial<LeetCodeProblem>
   ) => void;
   onNavigateToLeetCodeFilter: () => void;
+  learning?: LearningPlatformState;
+  onContinueLearning?: (topicId: string) => void;
+  onNavigateTab?: (tab: ViewTab) => void;
+  onUpdateLearningDeadline?: (deadline: string) => void;
+  onToggleStudyTask?: (taskId: string, completed: boolean) => void;
   metrics: {
     daysCompleted: number;
     daysTotal: number;
@@ -56,6 +64,7 @@ interface DashboardViewProps {
     backendPct: number;
     firstIncompleteDay: number;
     currentStreak: number;
+    longestStreak?: number;
     calendarDay: number;
     rawElapsedDays: number;
   };
@@ -78,6 +87,11 @@ export function DashboardView({
   onUpdateProblem,
   onUpdateProblemByLcNumber,
   onNavigateToLeetCodeFilter,
+  learning,
+  onContinueLearning,
+  onNavigateTab,
+  onUpdateLearningDeadline,
+  onToggleStudyTask,
   metrics,
 }: DashboardViewProps) {
   const currentDay = days.find((d) => d.day === selectedDayNum) ?? days[0];
@@ -114,6 +128,18 @@ export function DashboardView({
 
   return (
     <div className="space-y-6">
+      {learning && onContinueLearning && onNavigateTab && onUpdateLearningDeadline && onToggleStudyTask && (
+        <PythonDashboardOverview
+          learning={learning}
+          currentStreak={metrics.currentStreak}
+          longestStreak={metrics.longestStreak ?? metrics.currentStreak}
+          onContinueLearning={onContinueLearning}
+          onNavigateTab={onNavigateTab}
+          onUpdateDeadline={onUpdateLearningDeadline}
+          onToggleTask={onToggleStudyTask}
+        />
+      )}
+
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Days Completed */}

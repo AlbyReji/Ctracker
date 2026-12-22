@@ -4,16 +4,28 @@ import {
   ChevronRight,
   Search,
   CheckCircle2,
+  BookOpen,
+  Code2,
+  Cpu,
+  FolderGit2,
+  ClipboardCheck,
 } from 'lucide-react';
 import { StudyDay, DayStatus } from '../types';
 import { dayStatusSelectStyles, dayRowTintStyles } from './StatusBadges';
 import { formatShortDate } from '../hooks/useTrackerState';
+import { TOPIC_BY_ID } from '../data/curriculum';
+import { CODING_PROBLEM_BY_ID } from '../data/codingProblems';
 
 interface ScheduleViewProps {
   startDate: string;
   days: StudyDay[];
   onUpdateDay: (dayNum: number, patch: Partial<StudyDay>) => void;
   onJumpToDayOnDashboard: (dayNum: number) => void;
+  onOpenTopic?: (topicId: string) => void;
+  onOpenProblem?: (problemId: string) => void;
+  onOpenDsa?: () => void;
+  onOpenProject?: () => void;
+  onOpenAssessment?: (assessmentId: string) => void;
 }
 
 const WEEK_THEMES: Record<number, string> = {
@@ -32,6 +44,11 @@ export function ScheduleView({
   days,
   onUpdateDay,
   onJumpToDayOnDashboard,
+  onOpenTopic,
+  onOpenProblem,
+  onOpenDsa,
+  onOpenProject,
+  onOpenAssessment,
 }: ScheduleViewProps) {
   const [search, setSearch] = useState('');
   const [weekFilter, setWeekFilter] = useState<number | 'all'>('all');
@@ -300,6 +317,68 @@ export function ScheduleView({
                             {day.block3Topic}
                           </p>
                         </div>
+
+                        {(day.linkedTopicIds?.length ||
+                          day.linkedPracticeIds?.length ||
+                          day.linkedDsaIds?.length ||
+                          day.linkedProjectId ||
+                          day.linkedAssessmentId) && (
+                          <div className="md:col-span-3 flex flex-wrap items-center gap-1.5 pt-1">
+                            {day.linkedTopicIds?.map((tid) => {
+                              const t = TOPIC_BY_ID[tid];
+                              return t && onOpenTopic ? (
+                                <button
+                                  key={tid}
+                                  type="button"
+                                  onClick={() => onOpenTopic(tid)}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-500/15 border border-indigo-500/30 text-[10px] text-indigo-300 hover:bg-indigo-500/25 cursor-pointer"
+                                >
+                                  <BookOpen className="w-2.5 h-2.5" /> {t.title}
+                                </button>
+                              ) : null;
+                            })}
+                            {day.linkedPracticeIds?.map((pid) => {
+                              const p = CODING_PROBLEM_BY_ID[pid];
+                              return p && onOpenProblem ? (
+                                <button
+                                  key={pid}
+                                  type="button"
+                                  onClick={() => onOpenProblem(pid)}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-[10px] text-emerald-300 hover:bg-emerald-500/25 cursor-pointer"
+                                >
+                                  <Code2 className="w-2.5 h-2.5" /> #{p.number} {p.title}
+                                </button>
+                              ) : null;
+                            })}
+                            {day.linkedDsaIds?.length && onOpenDsa ? (
+                              <button
+                                type="button"
+                                onClick={onOpenDsa}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-[10px] text-sky-300 hover:bg-sky-500/25 cursor-pointer"
+                              >
+                                <Cpu className="w-2.5 h-2.5" /> DSA ({day.linkedDsaIds.length})
+                              </button>
+                            ) : null}
+                            {day.linkedProjectId && onOpenProject ? (
+                              <button
+                                type="button"
+                                onClick={onOpenProject}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[10px] text-amber-300 hover:bg-amber-500/25 cursor-pointer"
+                              >
+                                <FolderGit2 className="w-2.5 h-2.5" /> Project
+                              </button>
+                            ) : null}
+                            {day.linkedAssessmentId && onOpenAssessment ? (
+                              <button
+                                type="button"
+                                onClick={() => onOpenAssessment(day.linkedAssessmentId!)}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-[10px] text-rose-300 hover:bg-rose-500/25 cursor-pointer"
+                              >
+                                <ClipboardCheck className="w-2.5 h-2.5" /> Assessment
+                              </button>
+                            ) : null}
+                          </div>
+                        )}
                       </div>
 
                       {/* Status & Notes */}
