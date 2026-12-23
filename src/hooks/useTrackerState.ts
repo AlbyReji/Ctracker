@@ -27,6 +27,13 @@ import {
   UserLearningSettings,
 } from '../types';
 import {
+  GSheetSyncConfig,
+  loadGSheetConfig,
+  saveGSheetConfig,
+  pushToGoogleSheet,
+  fetchFromGoogleSheet,
+} from '../utils/googleSheetsSync';
+import {
   createDefaultLearningState,
   sanitizeLearningState,
   appendActivity,
@@ -240,7 +247,13 @@ function applyProblemPatch(
 export function useTrackerState() {
   const [state, setState] = useState<TrackerState>(loadState);
   const [storageError, setStorageError] = useState<string | null>(null);
+  const [gsheetConfig, setGsheetConfig] = useState<GSheetSyncConfig>(loadGSheetConfig);
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [syncMessage, setSyncMessage] = useState<string>('');
   const saveTimerRef = useRef<number | null>(null);
+  const sheetSyncTimerRef = useRef<number | null>(null);
+  const isInitialMountRef = useRef(true);
+  const skipNextAutoSyncRef = useRef(false);
 
   useEffect(() => {
     if (saveTimerRef.current !== null) {
@@ -929,6 +942,76 @@ export function useTrackerState() {
     URL.revokeObjectURL(url);
   }, [state]);
 
+  const applyParsedBackup = useCallback(
+    (parsed: Partial<TrackerState>, mode: 'replace' | 'merge'): BackupImportSummary => {
+      const incomingStartDate =
+        typeof parsed.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.startDate)
+          ? parsed.startDate
+          : todayKey();
+      const incomingLearning = sanitizeLearningState(parsed.learning, incomingStartDate);
+
+      setState((prev) => {
+        const prevLearning = prev.learning ?? createDefaultLearningState(prev.startDate);
+        const nextLearning =
+          mode === 'merge'
+            ? mergeLearningStates(prevLearning, incomingLearning)
+            : incomingLearning;
+
+        const nextActivityDates =
+          mode === 'merge'
+            ? Array.from(
+                new Set([
+                  ...prev.activityDates,
+                  ...(Array.isArray(parsed.activityDates) ? parsed.activityDates : []),
+                ])
+              ).sort()
+            : Array.isArray(parsed.activityDates)
+            ? parsed.activityDates
+            : [];
+
+        return {
+          version: 6,
+          startDate: mode === 'merge' ? prev.startDate : incomingStartDate,
+          days: enrichScheduleDays(parsed.days!),
+          problems: mergeProblems(parsed.problems!),
+          backendTopics: parsed.backendTopics!,
+          systemDesignItems: mergeDesignItems(parsed.systemDesignItems),
+          starStories: Array.isArray(parsed.starStories)
+            ? parsed.starStories
+            : initialStarStoriesData,
+          ddiaChapters: Array.isArray(parsed.ddiaChapters)
+            ? parsed.ddiaChapters
+            : initialDdiaChapters,
+          pythonBasics: mergePythonBasics(parsed.pythonBasics),
+          sqlQuestions: Array.isArray(parsed.sqlQuestions)
+            ? parsed.sqlQuestions
+            : initialSqlData,
+          activityDates: nextActivityDates,
+          lastUpdated: new Date().toISOString(),
+          learning: nextLearning,
+        };
+      });
+
+      return {
+        ok: true,
+        message:
+          mode === 'merge'
+            ? 'Backup merged with existing progress successfully.'
+            : 'Backup imported (replaced existing progress).',
+        details: {
+          schemaVersion: parsed.version ?? 5,
+          topicsCount: Object.keys(incomingLearning.topicProgress).length,
+          problemsCount: Object.keys(incomingLearning.problemProgress).length,
+          notesCount: incomingLearning.notes.length,
+          sessionsCount: incomingLearning.studySessions.length,
+          assessmentsCount: incomingLearning.assessmentAttempts.length,
+          mode,
+        },
+      };
+    },
+    []
+  );
+
   const importJson = useCallback(
     async (
       file: File,
@@ -944,76 +1027,132 @@ export function useTrackerState() {
               'Invalid backup file: expected 56 days, 72+ problems, and 41 backend topics.',
           };
         }
-        const incomingStartDate =
-          typeof parsed.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.startDate)
-            ? parsed.startDate
-            : todayKey();
-        const incomingLearning = sanitizeLearningState(parsed.learning, incomingStartDate);
-
-        setState((prev) => {
-          const prevLearning = prev.learning ?? createDefaultLearningState(prev.startDate);
-          const nextLearning =
-            mode === 'merge'
-              ? mergeLearningStates(prevLearning, incomingLearning)
-              : incomingLearning;
-
-          const nextActivityDates =
-            mode === 'merge'
-              ? Array.from(
-                  new Set([
-                    ...prev.activityDates,
-                    ...(Array.isArray(parsed.activityDates) ? parsed.activityDates : []),
-                  ])
-                ).sort()
-              : Array.isArray(parsed.activityDates)
-              ? parsed.activityDates
-              : [];
-
-          return {
-            version: 6,
-            startDate: mode === 'merge' ? prev.startDate : incomingStartDate,
-            days: enrichScheduleDays(parsed.days!),
-            problems: mergeProblems(parsed.problems!),
-            backendTopics: parsed.backendTopics!,
-            systemDesignItems: mergeDesignItems(parsed.systemDesignItems),
-            starStories: Array.isArray(parsed.starStories)
-              ? parsed.starStories
-              : initialStarStoriesData,
-            ddiaChapters: Array.isArray(parsed.ddiaChapters)
-              ? parsed.ddiaChapters
-              : initialDdiaChapters,
-            pythonBasics: mergePythonBasics(parsed.pythonBasics),
-            sqlQuestions: Array.isArray(parsed.sqlQuestions)
-              ? parsed.sqlQuestions
-              : initialSqlData,
-            activityDates: nextActivityDates,
-            lastUpdated: new Date().toISOString(),
-            learning: nextLearning,
-          };
-        });
-
-        return {
-          ok: true,
-          message:
-            mode === 'merge'
-              ? 'Backup merged with existing progress successfully.'
-              : 'Backup imported (replaced existing progress).',
-          details: {
-            schemaVersion: parsed.version ?? 5,
-            topicsCount: Object.keys(incomingLearning.topicProgress).length,
-            problemsCount: Object.keys(incomingLearning.problemProgress).length,
-            notesCount: incomingLearning.notes.length,
-            sessionsCount: incomingLearning.studySessions.length,
-            assessmentsCount: incomingLearning.assessmentAttempts.length,
-            mode,
-          },
-        };
+        return applyParsedBackup(parsed, mode);
       } catch {
         return { ok: false, message: 'Could not parse JSON file.' };
       }
     },
-    []
+    [applyParsedBackup]
   );
+
+  const updateGsheetConfig = useCallback((patch: Partial<GSheetSyncConfig>) => {
+    setGsheetConfig((prev) => {
+      const next = { ...prev, ...patch };
+      saveGSheetConfig(next);
+      return next;
+    });
+  }, []);
+
+  const pushToGoogleSheetNow = useCallback(async () => {
+    if (!gsheetConfig.webAppUrl.trim()) {
+      return { ok: false, message: 'Please enter your Google Apps Script Web App URL first.' };
+    }
+    setSyncStatus('syncing');
+    const res = await pushToGoogleSheet(
+      gsheetConfig.webAppUrl,
+      state,
+      gsheetConfig.syncToken
+    );
+    if (res.ok) {
+      const now = new Date().toISOString();
+      setSyncStatus('synced');
+      setSyncMessage('Saved to Google Sheet');
+      updateGsheetConfig({ lastSyncedAt: now });
+    } else {
+      setSyncStatus('error');
+      setSyncMessage(res.message);
+    }
+    return res;
+  }, [gsheetConfig.webAppUrl, gsheetConfig.syncToken, state, updateGsheetConfig]);
+
+  const pullFromGoogleSheet = useCallback(
+    async (mode: 'merge' | 'replace' = 'merge'): Promise<BackupImportSummary> => {
+      if (!gsheetConfig.webAppUrl.trim()) {
+        return { ok: false, message: 'Please enter your Google Apps Script Web App URL first.' };
+      }
+      setSyncStatus('syncing');
+      const res = await fetchFromGoogleSheet(
+        gsheetConfig.webAppUrl,
+        gsheetConfig.syncToken
+      );
+      if (!res.ok || !res.payload) {
+        setSyncStatus('error');
+        setSyncMessage(res.message);
+        return { ok: false, message: res.message };
+      }
+      skipNextAutoSyncRef.current = true;
+      const summary = applyParsedBackup(res.payload, mode);
+      const now = new Date().toISOString();
+      setSyncStatus('synced');
+      setSyncMessage('Fetched from Google Sheet');
+      updateGsheetConfig({ lastSyncedAt: now });
+      return summary;
+    },
+    [gsheetConfig.webAppUrl, gsheetConfig.syncToken, applyParsedBackup, updateGsheetConfig]
+  );
+
+  // Auto-save to Google Sheet whenever state changes (debounced 2.5s)
+  useEffect(() => {
+    if (isInitialMountRef.current) {
+      isInitialMountRef.current = false;
+      return;
+    }
+    if (skipNextAutoSyncRef.current) {
+      skipNextAutoSyncRef.current = false;
+      return;
+    }
+    if (
+      !gsheetConfig.autoSave ||
+      !gsheetConfig.webAppUrl.trim() ||
+      !gsheetConfig.syncToken.trim()
+    ) {
+      return;
+    }
+
+    if (sheetSyncTimerRef.current !== null) {
+      window.clearTimeout(sheetSyncTimerRef.current);
+    }
+    sheetSyncTimerRef.current = window.setTimeout(async () => {
+      setSyncStatus('syncing');
+      const res = await pushToGoogleSheet(
+        gsheetConfig.webAppUrl,
+        state,
+        gsheetConfig.syncToken
+      );
+      if (res.ok) {
+        const now = new Date().toISOString();
+        setSyncStatus('synced');
+        setSyncMessage('Auto-saved');
+        setGsheetConfig((prev) => {
+          const next = { ...prev, lastSyncedAt: now };
+          saveGSheetConfig(next);
+          return next;
+        });
+      } else {
+        setSyncStatus('error');
+        setSyncMessage(res.message);
+      }
+    }, 2500);
+
+    return () => {
+      if (sheetSyncTimerRef.current !== null) {
+        window.clearTimeout(sheetSyncTimerRef.current);
+      }
+    };
+  }, [state, gsheetConfig.autoSave, gsheetConfig.webAppUrl, gsheetConfig.syncToken]);
+
+  // Auto-fetch on app startup if enabled
+  useEffect(() => {
+    if (
+      gsheetConfig.autoFetchOnLoad &&
+      gsheetConfig.webAppUrl.trim() &&
+      gsheetConfig.syncToken.trim()
+    ) {
+      void pullFromGoogleSheet('merge');
+    }
+    // Run only on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const resetAll = useCallback(() => {
     setState(getInitialState());
@@ -1154,6 +1293,12 @@ export function useTrackerState() {
     updateLearningSettings,
     exportJson,
     importJson,
+    gsheetConfig,
+    updateGsheetConfig,
+    syncStatus,
+    syncMessage,
+    pushToGoogleSheetNow,
+    pullFromGoogleSheet,
     resetAll,
   };
 }

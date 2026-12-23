@@ -22,9 +22,17 @@ import {
   RotateCw,
   Settings,
   Loader2,
+  Cloud,
+  Lock,
 } from 'lucide-react';
 import { ViewTab } from './types';
 import { useTrackerState } from './hooks/useTrackerState';
+import { LockScreen } from './components/LockScreen';
+import {
+  isLockEnabled,
+  isSessionUnlocked,
+  setSessionUnlocked,
+} from './utils/appLock';
 import { DashboardView } from './components/DashboardView';
 import { ScheduleView } from './components/ScheduleView';
 import { LeetCodeView } from './components/LeetCodeView';
@@ -219,9 +227,16 @@ export function App() {
     updateLearningSettings,
     exportJson,
     importJson,
+    gsheetConfig,
+    updateGsheetConfig,
+    syncStatus,
+    syncMessage,
+    pushToGoogleSheetNow,
+    pullFromGoogleSheet,
     resetAll,
   } = useTrackerState();
 
+  const [unlocked, setUnlocked] = useState<boolean>(() => isSessionUnlocked());
   const [activeHub, setActiveHub] = useState<HubId>('dashboard');
   const [planTab, setPlanTab] = useState<'56-day' | '7-day' | 'planner'>('56-day');
   const [curriculumTab, setCurriculumTab] = useState<'python' | 'backend'>('python');
@@ -430,8 +445,24 @@ export function App() {
   const currentNav =
     UNIFIED_NAV_ITEMS.find((item) => item.id === activeHub) ?? UNIFIED_NAV_ITEMS[0];
 
+  const isLocked = !unlocked && isLockEnabled();
+
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col md:flex-row">
+    <div className="relative min-h-screen bg-zinc-950 text-zinc-100">
+      {isLocked && (
+        <LockScreen
+          onUnlocked={() => {
+            setSessionUnlocked(true);
+            setUnlocked(true);
+          }}
+        />
+      )}
+      <div
+        aria-hidden={isLocked}
+        className={`min-h-screen bg-zinc-950 text-zinc-100 flex flex-col md:flex-row ${
+          isLocked ? 'pointer-events-none select-none blur-[3px] opacity-60 overflow-hidden h-screen' : ''
+        }`}
+      >
       {mobileMenuOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs md:hidden"
@@ -549,6 +580,45 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {isLockEnabled() && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSessionUnlocked(false);
+                  setUnlocked(false);
+                }}
+                className="p-1.5 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 transition-colors cursor-pointer"
+                title="Lock Workspace"
+                aria-label="Lock Workspace"
+              >
+                <Lock className="w-4 h-4 text-zinc-300" />
+              </button>
+            )}
+
+            {gsheetConfig.webAppUrl && (
+              <button
+                type="button"
+                onClick={() => setActiveHub('settings')}
+                className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono border cursor-pointer ${
+                  syncStatus === 'error'
+                    ? 'border-rose-500/40 bg-rose-500/10 text-rose-300'
+                    : syncStatus === 'syncing'
+                    ? 'border-indigo-500/40 bg-indigo-500/10 text-indigo-300'
+                    : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                }`}
+                title="Google Sheets Sync Status"
+              >
+                <Cloud className="w-3.5 h-3.5" />
+                <span>
+                  {syncStatus === 'syncing'
+                    ? 'Syncing...'
+                    : syncStatus === 'error'
+                    ? 'Sync Error'
+                    : 'Sheet Synced'}
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
@@ -971,6 +1041,12 @@ export function App() {
                 onUpdateSettings={updateLearningSettings}
                 onExportJson={handleExport}
                 onImportJson={importJson}
+                gsheetConfig={gsheetConfig}
+                onUpdateGsheetConfig={updateGsheetConfig}
+                syncStatus={syncStatus}
+                syncMessage={syncMessage}
+                onPushToSheet={pushToGoogleSheetNow}
+                onPullFromSheet={pullFromGoogleSheet}
                 onRequestReset={() => setConfirmResetOpen(true)}
               />
             )}
@@ -982,6 +1058,7 @@ export function App() {
         open={cheatSheetOpen}
         onClose={() => setCheatSheetOpen(false)}
       />
+      </div>
     </div>
   );
 }
